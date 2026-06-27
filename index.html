@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mission 3 Local Budget Fraud Risk Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Dashboard navigation">
+        <div class="sidebar-brand">
+          <span class="brand-mark" aria-hidden="true">M3</span>
+          <div>
+            <strong>Budget Intel</strong>
+            <span>Fraud risk assistant</span>
+          </div>
+        </div>
+
+        <nav class="side-nav">
+          <button type="button" class="nav-button active" data-view="overview">
+            <span class="nav-icon">01</span>
+            <span>Overview</span>
+          </button>
+          <button type="button" class="nav-button" data-view="risk">
+            <span class="nav-icon">02</span>
+            <span>Risk Analysis</span>
+          </button>
+          <button type="button" class="nav-button" data-view="documents">
+            <span class="nav-icon">03</span>
+            <span>Documents</span>
+          </button>
+          <button type="button" class="nav-button" data-view="feedback">
+            <span class="nav-icon">04</span>
+            <span>Feedback</span>
+          </button>
+          <button type="button" class="nav-button" data-view="governance">
+            <span class="nav-icon">05</span>
+            <span>Governance</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-card">
+          <span>Evidence set</span>
+          <strong>6 JSON + 1 PDF</strong>
+        </div>
+      </aside>
+
+      <div class="main-panel">
+      <header class="topbar">
+        <div class="brand-block">
+          <div>
+            <p class="eyebrow">Local Budget Fraud Risk &amp; Document Intelligence Assistant</p>
+            <h1>Dashboard วิเคราะห์ความเสี่ยงงบประมาณท้องถิ่น</h1>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="source-pill">JSON sources: 6 files</div>
+          <div class="role-switch" role="group" aria-label="Role based view">
+            <button type="button" class="role-button active" data-role="admin">Admin</button>
+            <button type="button" class="role-button" data-role="auditor">Auditor</button>
+            <button type="button" class="role-button" data-role="municipality">Municipality</button>
+            <button type="button" class="role-button" data-role="viewer">Viewer</button>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="command-strip" aria-label="Risk command summary">
+          <div>
+            <span class="status-dot"></span>
+            <strong id="commandHeadline">กำลังสรุปภาพรวมความเสี่ยง</strong>
+            <small id="commandSubline">Human review required before any legal conclusion</small>
+          </div>
+          <div class="command-stat">
+            <span>High priority</span>
+            <strong id="commandHighCount">-</strong>
+          </div>
+          <div class="command-stat">
+            <span>Data flags</span>
+            <strong id="commandFlagCount">-</strong>
+          </div>
+        </section>
+
+        <section class="control-row" aria-label="Dashboard filters">
+          <div class="filter-group">
+            <label for="municipalityFilter">พื้นที่</label>
+            <select id="municipalityFilter"></select>
+          </div>
+          <div class="filter-group">
+            <label for="riskFilter">ระดับความเสี่ยง</label>
+            <select id="riskFilter">
+              <option value="all">ทุกระดับ</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="permission-note" id="permissionNote"></div>
+        </section>
+
+        <section class="metric-grid view-section" data-view="overview" aria-label="Financial summary">
+          <article class="metric-card">
+            <span class="metric-accent teal"></span>
+            <span class="metric-label">งบ/รายได้รวมล่าสุด</span>
+            <strong id="metricBudget">-</strong>
+            <small id="metricBudgetHint">-</small>
+          </article>
+          <article class="metric-card">
+            <span class="metric-accent blue"></span>
+            <span class="metric-label">ผลสุทธิรวม</span>
+            <strong id="metricNet">-</strong>
+            <small id="metricNetHint">-</small>
+          </article>
+          <article class="metric-card">
+            <span class="metric-accent green"></span>
+            <span class="metric-label">Project risk records</span>
+            <strong id="metricProjects">-</strong>
+            <small id="metricProjectsHint">-</small>
+          </article>
+          <article class="metric-card alert">
+            <span class="metric-accent red"></span>
+            <span class="metric-label">สัญญาณต้องตรวจเพิ่ม</span>
+            <strong id="metricAlerts">-</strong>
+            <small>High risk + data quality flags</small>
+          </article>
+        </section>
+
+        <section class="dashboard-grid view-section" data-view="overview">
+          <article class="panel panel-large">
+            <div class="panel-head">
+              <div>
+                <h2>แนวโน้มงบการเงินตามปี</h2>
+                <p id="trendSubtitle">Revenue, expenses, net result</p>
+              </div>
+              <div class="legend">
+                <span><i class="legend-box revenue"></i>รายได้</span>
+                <span><i class="legend-box expense"></i>รายจ่าย</span>
+                <span><i class="legend-box net"></i>ผลสุทธิ</span>
+              </div>
+            </div>
+            <div class="chart-stage" id="trendChart" role="img" aria-label="Financial trend chart"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>หมวดรายจ่ายล่าสุด</h2>
+                <p id="compositionSubtitle">Latest fiscal year</p>
+              </div>
+            </div>
+            <div class="composition-list" id="compositionChart"></div>
+          </article>
+        </section>
+
+        <section class="panel view-section" data-view="overview">
+          <div class="panel-head">
+            <div>
+              <h2>ภาพรวมรายตำบล</h2>
+              <p>สรุปตามโจทย์ Mission 3: จำนวนโครงการ งบรวม โครงการเสี่ยงสูง และข้อสังเกต</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ตำบล/เทศบาล</th>
+                  <th>จำนวน records</th>
+                  <th>งบโครงการรวม</th>
+                  <th>High risk</th>
+                  <th>Risk level</th>
+                  <th>ข้อสังเกต</th>
+                </tr>
+              </thead>
+              <tbody id="municipalityTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="risk-command-grid view-section" data-view="risk">
+          <article class="insight-panel">
+            <span class="insight-label">Risk queue</span>
+            <strong id="riskQueueTitle">-</strong>
+            <p id="riskQueueText">-</p>
+          </article>
+          <article class="insight-panel heatmap-panel">
+            <span class="insight-label">Risk heatmap</span>
+            <div class="risk-heatmap" id="riskHeatmap"></div>
+          </article>
+          <article class="insight-panel">
+            <span class="insight-label">Next action</span>
+            <strong id="nextActionTitle">-</strong>
+            <p id="nextActionText">-</p>
+          </article>
+        </section>
+
+        <section class="dashboard-grid project-grid view-section" data-view="risk">
+          <article class="panel panel-large">
+            <div class="panel-head">
+              <div>
+                <h2>Project Risk Dashboard</h2>
+                <p id="projectTableHint">Risk score เป็นสัญญาณเพื่อการตรวจสอบ ไม่ใช่ข้อสรุปว่ามีการทุจริต</p>
+              </div>
+            </div>
+            <div class="table-wrap project-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>โครงการ/หมวดงบ</th>
+                    <th>พื้นที่</th>
+                    <th>งบประมาณ</th>
+                    <th>Risk</th>
+                    <th>Risk factors</th>
+                    <th>Reference</th>
+                  </tr>
+                </thead>
+                <tbody id="projectTable"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Risk Factor Analysis</h2>
+                <p>นับความถี่ของปัจจัยที่พบใน records ที่มองเห็นได้</p>
+              </div>
+            </div>
+            <div class="factor-list" id="factorList"></div>
+          </article>
+        </section>
+
+        <section class="dashboard-grid view-section" data-view="documents">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Document Intelligence Chatbot</h2>
+                <p>คำตอบอ้างอิงจาก PDF mission brief และ JSON ที่มีใน Desktop</p>
+              </div>
+            </div>
+            <div class="quick-questions">
+              <button type="button" data-question="โครงการเสี่ยงสูงคืออะไร">โครงการเสี่ยงสูง</button>
+              <button type="button" data-question="เอกสารใดขาดอยู่">เอกสารที่ขาด</button>
+              <button type="button" data-question="งบรวมตำบลไหนสูงสุด">งบรวมสูงสุด</button>
+              <button type="button" data-question="กฎหมายที่เกี่ยวข้องคืออะไร">กฎหมายที่เกี่ยวข้อง</button>
+            </div>
+            <div class="chat-window" id="chatWindow" aria-live="polite"></div>
+            <form class="chat-form" id="chatForm">
+              <input id="chatInput" type="text" placeholder="ถามจากเอกสาร เช่น เอกสารใดระบุราคากลาง" autocomplete="off" />
+              <button type="submit">ถาม</button>
+            </form>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Legal &amp; Regulation Linkage</h2>
+                <p>เชื่อมโยงแบบระมัดระวังเพื่อชี้ประเด็นตรวจต่อ</p>
+              </div>
+            </div>
+            <div class="legal-list" id="legalList"></div>
+          </article>
+        </section>
+
+        <section class="dashboard-grid view-section" data-view="feedback">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Auditor Feedback</h2>
+                <p>จำลอง sentiment / concern scoring จากความเห็นผู้ตรวจสอบ</p>
+              </div>
+            </div>
+            <form class="feedback-form" id="feedbackForm">
+              <label for="feedbackProject">Project record</label>
+              <select id="feedbackProject"></select>
+              <label for="feedbackText">ความเห็นผู้ตรวจสอบ</label>
+              <textarea id="feedbackText" rows="4" placeholder="เช่น เอกสารราคากลางยังไม่ครบและงบสูงกว่ากลุ่มใกล้เคียง"></textarea>
+              <label for="concernLevel">ระดับความกังวล</label>
+              <select id="concernLevel">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+              <button type="submit">บันทึก feedback</button>
+            </form>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Feedback Summary</h2>
+                <p>Human-in-the-loop signal สำหรับปรับ priority การตรวจสอบ</p>
+              </div>
+            </div>
+            <div class="feedback-list" id="feedbackList"></div>
+          </article>
+        </section>
+
+        <section class="panel governance-panel view-section" data-view="governance">
+          <div>
+            <h2>Responsible AI &amp; Data Governance</h2>
+            <p>
+              ระบบนี้ใช้คำว่า risk, anomaly และ concern เท่านั้น ผลคะแนนเป็นตัวช่วยจัดลำดับการตรวจสอบ
+              ต้องมีผู้ตรวจสอบมนุษย์เป็นผู้พิจารณาขั้นสุดท้าย และต้องอ้างอิงเอกสารต้นทางทุกครั้งก่อนสรุปผลทางกฎหมายหรือวินัยการเงินการคลัง
+            </p>
+          </div>
+          <div class="source-list" id="sourceList"></div>
+        </section>
+      </main>
+      </div>
+    </div>
+
+    <aside class="project-drawer" id="projectDrawer" aria-hidden="true">
+      <div class="drawer-backdrop" id="drawerBackdrop"></div>
+      <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+        <button type="button" class="drawer-close" id="drawerClose" aria-label="Close project details">×</button>
+        <div id="drawerContent"></div>
+      </div>
+    </aside>
+
+    <script src="app.js"></script>
+  </body>
+</html>
