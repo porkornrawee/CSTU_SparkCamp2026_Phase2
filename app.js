@@ -428,13 +428,13 @@ const state = {
       projectId: "PK67-01",
       text: "ตัวเลขสินทรัพย์รวมดูไม่สอดคล้องกับส่วนทุน ควรตรวจเอกสารต้นฉบับ",
       concern: "high",
-      sentiment: "Concern สูง"
+      sentiment: "กังวลมาก"
     },
     {
       projectId: "YK68-02",
       text: "เอกสารโครงการควรแนบราคากลางและ BOQ เพื่อเทียบกับถนนรายการอื่น",
       concern: "medium",
-      sentiment: "Concern ปานกลาง"
+      sentiment: "กังวลปานกลาง"
     }
   ]
 };
@@ -470,9 +470,19 @@ function getRiskLevel(score) {
 }
 
 function levelLabel(level) {
-  if (level === "high") return "High";
-  if (level === "medium") return "Medium";
-  return "Low";
+  if (level === "high") return "ต้องรีบตรวจ";
+  if (level === "medium") return "ขอดูเอกสารเพิ่ม";
+  return "ดูปกติ";
+}
+
+function levelColor(level) {
+  if (level === "high") return "#dc2626";
+  if (level === "medium") return "#c2700a";
+  return "#15803d";
+}
+
+function statusPill(level) {
+  return `<span class="status-pill ${level}"><span class="status-dot ${level}"></span>${levelLabel(level)}</span>`;
 }
 
 function baht(value) {
@@ -580,30 +590,45 @@ function renderKpis() {
   const dataFlags = records.reduce((sum, record) => sum + record.flags.length, 0);
 
   document.querySelector("#metricBudget").textContent = baht(totalBudget);
-  document.querySelector("#metricBudgetHint").textContent = `${records.length} พื้นที่ล่าสุด`;
+  document.querySelector("#metricBudgetHint").textContent = `รวมจาก ${records.length} พื้นที่ (ปีล่าสุดของแต่ละที่)`;
   document.querySelector("#metricNet").textContent = baht(totalNet);
-  document.querySelector("#metricNetHint").textContent = totalNet >= 0 ? "รายได้สูงกว่ารายจ่าย" : "รายจ่ายสูงกว่ารายได้";
+  document.querySelector("#metricNetHint").textContent = totalNet >= 0 ? "รายได้มากกว่ารายจ่าย ถือว่าดี" : "รายจ่ายมากกว่ารายได้ ควรดูเพิ่ม";
   document.querySelector("#metricProjects").textContent = fmtNumber.format(allProjects.length);
-  document.querySelector("#metricProjectsHint").textContent = `${highProjects} high risk records`;
+  document.querySelector("#metricProjectsHint").textContent = `ในนี้ต้องรีบตรวจ ${highProjects} เรื่อง`;
   document.querySelector("#metricAlerts").textContent = fmtNumber.format(highProjects + dataFlags);
 }
 
 function renderCommandStrip() {
   const scopedProjects = allVisibleProjectsIgnoringRisk();
   const summary = riskSummary(scopedProjects);
-  const records = latestRecords();
-  const dataFlags = records.reduce((sum, record) => sum + record.flags.length, 0);
-  const topProject = [...scopedProjects].sort((a, b) => b.score - a.score)[0];
-  const areaLabel = activeMunicipalities().join(", ");
+  const areaCount = activeMunicipalities().length;
+  const areaLabel = activeMunicipalities().join(" · ");
 
-  document.querySelector("#commandHeadline").textContent = topProject
-    ? `Priority: ${topProject.municipality} · ${topProject.name}`
-    : "ไม่มี project risk records ในมุมมองนี้";
-  document.querySelector("#commandSubline").textContent = topProject
-    ? `${areaLabel} · ${primaryActionFor(topProject)}`
-    : `${areaLabel} · รอข้อมูลเพิ่มเติม`;
-  document.querySelector("#commandHighCount").textContent = fmtNumber.format(summary.high);
-  document.querySelector("#commandFlagCount").textContent = fmtNumber.format(dataFlags);
+  const overall = summary.high > 0 ? "high" : summary.medium > 0 ? "medium" : "low";
+  const badge = document.querySelector("#summaryBadge");
+  badge.className = `summary-badge ${overall}`;
+
+  let headline;
+  let subline;
+  if (!scopedProjects.length) {
+    headline = "ยังไม่มีรายการให้ดูในมุมมองนี้";
+    subline = "ลองเปลี่ยนพื้นที่หรือมุมมองผู้ใช้ด้านบน";
+  } else if (summary.high > 0) {
+    headline = `กำลังดู ${areaCount} พื้นที่ · พบ ${summary.high} เรื่องที่ต้องรีบตรวจ`;
+    subline = `${areaLabel} — เริ่มจากเรื่องสีแดงก่อน แล้วค่อยไล่ดูสีเหลือง`;
+  } else if (summary.medium > 0) {
+    headline = `กำลังดู ${areaCount} พื้นที่ · ไม่มีเรื่องด่วน แต่มี ${summary.medium} เรื่องที่ขอดูเอกสารเพิ่ม`;
+    subline = `${areaLabel} — ยังไม่เจอจุดด่วน แค่ขอเอกสารมาประกอบ`;
+  } else {
+    headline = `กำลังดู ${areaCount} พื้นที่ · ทุกรายการดูปกติ`;
+    subline = `${areaLabel} — ยังไม่พบจุดที่ต้องรีบตรวจ`;
+  }
+
+  document.querySelector("#summaryHeadline").textContent = headline;
+  document.querySelector("#summarySubline").textContent = subline;
+  document.querySelector("#countHigh").textContent = fmtNumber.format(summary.high);
+  document.querySelector("#countMedium").textContent = fmtNumber.format(summary.medium);
+  document.querySelector("#countLow").textContent = fmtNumber.format(summary.low);
 }
 
 function renderRiskCommand() {
@@ -611,25 +636,35 @@ function renderRiskCommand() {
   const topProject = scopedProjects[0];
   const summary = riskSummary(scopedProjects);
 
-  document.querySelector("#riskQueueTitle").textContent = topProject
-    ? `${topProject.score}/100 · ${topProject.municipality}`
-    : "-";
-  document.querySelector("#riskQueueText").textContent = topProject
-    ? topProject.name
-    : "ไม่มี records ตาม role/filter ปัจจุบัน";
-  document.querySelector("#nextActionTitle").textContent = topProject ? primaryActionFor(topProject) : "-";
-  document.querySelector("#nextActionText").textContent = topProject
-    ? topProject.explanation
-    : "เลือกพื้นที่หรือปรับ filter เพื่อดูรายการที่ต้องตรวจต่อ";
+  const hero = document.querySelector("#heroAlert");
+  if (topProject) {
+    hero.className = `hero-alert ${topProject.level}`;
+    hero.dataset.projectId = topProject.id;
+    document.querySelector("#heroAlertTitle").textContent = `${topProject.municipality} · ${topProject.name}`;
+    document.querySelector("#heroAlertWhy").textContent = topProject.explanation;
+    document.querySelector("#heroAlertAction").textContent = primaryActionFor(topProject);
+    document.querySelector("#heroAlertScore").textContent =
+      `ความน่าสงสัย ${topProject.score}/100 · สถานะ: ${levelLabel(topProject.level)}`;
+    document.querySelector("#heroAlertBtn").disabled = false;
+  } else {
+    hero.className = "hero-alert low";
+    delete hero.dataset.projectId;
+    document.querySelector("#heroAlertTitle").textContent = "ยังไม่มีเรื่องที่ต้องตรวจในมุมมองนี้";
+    document.querySelector("#heroAlertWhy").textContent = "ลองเปลี่ยนพื้นที่หรือมุมมองผู้ใช้ด้านบน";
+    document.querySelector("#heroAlertAction").textContent = "ยังไม่ต้องทำอะไรเพิ่ม";
+    document.querySelector("#heroAlertScore").textContent = "-";
+    document.querySelector("#heroAlertBtn").disabled = true;
+  }
+
   document.querySelector("#projectTableHint").textContent =
-    `High ${summary.high} · Medium ${summary.medium} · Low ${summary.low}`;
+    `ต้องรีบตรวจ ${summary.high} · ขอดูเอกสารเพิ่ม ${summary.medium} · ดูปกติ ${summary.low} — คะแนนเป็นแค่สัญญาณ ไม่ใช่ข้อสรุปว่าทุจริต`;
 
   document.querySelector("#riskHeatmap").innerHTML = scopedProjects
     .slice(0, 16)
     .map((project) => `
       <button type="button" class="heat-cell ${project.level}" data-project-id="${escapeHtml(project.id)}" title="${escapeHtml(project.name)}">
-        <strong>${escapeHtml(project.municipality)}</strong>
-        <span>${project.score}</span>
+        <span class="heat-area">${escapeHtml(project.municipality)}</span>
+        <span class="heat-status"><span class="status-dot ${project.level}"></span>${levelLabel(project.level)}</span>
       </button>
     `)
     .join("") || `<div class="empty-state">ไม่มีข้อมูล</div>`;
@@ -638,7 +673,7 @@ function renderRiskCommand() {
 function renderTrendChart() {
   const records = visibleRecords().sort((a, b) => a.fiscalYear - b.fiscalYear);
   const subtitle = document.querySelector("#trendSubtitle");
-  subtitle.textContent = activeMunicipalities().join(", ");
+  subtitle.textContent = `กำลังดู: ${activeMunicipalities().join(" · ")}`;
 
   if (!records.length) {
     document.querySelector("#trendChart").innerHTML = `<div class="empty-state">ไม่มีข้อมูลสำหรับ role นี้</div>`;
@@ -738,9 +773,9 @@ function renderMunicipalityTable() {
             <span class="project-subtitle">${escapeHtml(record.province)} · ปี ${record.fiscalYear}</span>
           </td>
           <td>${fmtNumber.format(muniProjects.length)}</td>
-          <td>${baht(budget)}</td>
-          <td>${fmtNumber.format(high)}</td>
-          <td><span class="risk-chip ${level}">${levelLabel(level)}</span><span class="risk-score">${Math.round(avg)}/100</span></td>
+          <td class="cell-amount">${baht(budget)}</td>
+          <td>${fmtNumber.format(high)} เรื่อง</td>
+          <td>${statusPill(level)}<span class="risk-score">เฉลี่ย ${Math.round(avg)}/100</span></td>
           <td>${escapeHtml(note)}</td>
         </tr>
       `;
@@ -755,9 +790,8 @@ function renderProjectTable() {
     .sort((a, b) => b.score - a.score)
     .map((project) => {
       const factors = project.factorKeys
-        .map((key) => `<span class="doc-pill">${escapeHtml(FACTORS[key]?.label || key)}</span>`)
+        .map((key) => `<span class="tag signal">${escapeHtml(FACTORS[key]?.label || key)}</span>`)
         .join("");
-      const refs = project.references.map((ref) => `<span class="ref-pill">${escapeHtml(ref)}</span>`).join("");
       return `
         <tr class="project-row" data-project-id="${escapeHtml(project.id)}">
           <td>
@@ -765,15 +799,15 @@ function renderProjectTable() {
             <span class="project-subtitle">${escapeHtml(project.category)} · ปี ${project.fiscalYear}</span>
           </td>
           <td>${escapeHtml(project.municipality)}</td>
-          <td>${fullBaht(project.budget)}</td>
-          <td class="risk-cell"><span class="risk-chip ${project.level}">${levelLabel(project.level)}</span><span class="risk-score">${project.score}/100</span></td>
+          <td class="cell-amount">${fullBaht(project.budget)}</td>
+          <td class="risk-cell">${statusPill(project.level)}<span class="risk-score">ความน่าสงสัย ${project.score}/100</span></td>
           <td>${factors}<span class="project-subtitle">${escapeHtml(project.explanation)}</span></td>
-          <td>${refs}</td>
+          <td class="cell-action">${escapeHtml(primaryActionFor(project))}</td>
         </tr>
       `;
     })
     .join("");
-  tbody.innerHTML = rows || `<tr><td colspan="6" class="empty-state">ไม่มี records ตาม filter</td></tr>`;
+  tbody.innerHTML = rows || `<tr><td colspan="6" class="empty-state">ไม่มีรายการตามตัวกรองนี้ ลองเปลี่ยนพื้นที่หรือระดับด้านบน</td></tr>`;
 }
 
 function renderFactorList() {
@@ -782,16 +816,15 @@ function renderFactorList() {
   visibleProjects().forEach((project) => {
     project.factorKeys.forEach((key) => counts.set(key, (counts.get(key) || 0) + 1));
   });
-  const max = Math.max(...counts.values(), 1);
   list.innerHTML = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([key, count]) => `
       <div class="factor-card">
         <strong>${escapeHtml(FACTORS[key]?.label || key)}</strong>
-        <span>${fmtNumber.format(count)} records · ${fmtPct.format((count / max) * 100)}% intensity</span>
+        <span>พบใน <span class="factor-count">${fmtNumber.format(count)} รายการ</span> ที่กำลังดูอยู่</span>
       </div>
     `)
-    .join("") || `<div class="empty-state">ไม่มีปัจจัยตาม filter</div>`;
+    .join("") || `<div class="empty-state">ยังไม่พบสัญญาณในรายการที่เลือก</div>`;
 }
 
 function renderLegalList() {
@@ -830,16 +863,16 @@ function renderFeedbackList() {
         <div class="feedback-card">
           <strong>${escapeHtml(project?.name || item.projectId)}</strong>
           <span>${escapeHtml(item.text)}</span>
-          <span><span class="risk-chip ${level}">${escapeHtml(item.sentiment)}</span></span>
+          <span><span class="status-pill ${level}"><span class="status-dot ${level}"></span>${escapeHtml(item.sentiment)}</span></span>
         </div>
       `;
     })
-    .join("") || `<div class="empty-state">ยังไม่มี feedback สำหรับ filter นี้</div>`;
+    .join("") || `<div class="empty-state">ยังไม่มีความเห็นสำหรับรายการที่เลือก</div>`;
 }
 
 function renderSources() {
   document.querySelector("#sourceList").innerHTML = sourceFiles
-    .map((source) => `<div class="source-card"><strong>${escapeHtml(source)}</strong><span>ใช้เป็น reference ใน prototype</span></div>`)
+    .map((source) => `<div class="source-card"><strong>${escapeHtml(source)}</strong><span>ไฟล์ข้อมูลต้นทางที่นำมาใช้</span></div>`)
     .join("");
 }
 
@@ -856,10 +889,16 @@ function renderProjectDrawer(project) {
   const drawer = document.querySelector("#projectDrawer");
   const content = document.querySelector("#drawerContent");
   const scorePct = `${project.score}%`;
+  const docStatusLabel = {
+    partial: "เอกสารยังไม่ครบ",
+    review: "ต้องตรวจทาน",
+    complete: "เอกสารครบ",
+    contract: "ทำสัญญาแล้ว"
+  };
   const factors = project.factorKeys
     .map((key) => {
       const factor = FACTORS[key] || { label: key, weight: 0 };
-      return `<li><strong>${escapeHtml(factor.label)}</strong><span>Weight ${factor.weight}</span></li>`;
+      return `<li><strong>${escapeHtml(factor.label)}</strong></li>`;
     })
     .join("");
   const refs = project.references.map((ref) => `<li>${escapeHtml(ref)}</li>`).join("");
@@ -868,34 +907,34 @@ function renderProjectDrawer(project) {
     <p class="drawer-kicker">${escapeHtml(project.municipality)} · ${escapeHtml(project.category)} · ปี ${project.fiscalYear}</p>
     <h2 class="drawer-title" id="drawerTitle">${escapeHtml(project.name)}</h2>
     <div class="drawer-meta">
-      <span class="risk-chip ${project.level}">${levelLabel(project.level)}</span>
-      <span class="ref-pill">${fullBaht(project.budget)}</span>
-      <span class="ref-pill">Document: ${escapeHtml(project.documentStatus)}</span>
+      ${statusPill(project.level)}
+      <span class="tag ref">งบ ${fullBaht(project.budget)}</span>
+      <span class="tag ref">เอกสาร: ${escapeHtml(docStatusLabel[project.documentStatus] || project.documentStatus)}</span>
     </div>
 
     <div class="drawer-score">
-      <div class="score-ring" style="--score: ${scorePct}">
+      <div class="score-ring" style="--score: ${scorePct}; --ring-color: ${levelColor(project.level)}">
         <span>${project.score}</span>
       </div>
       <div>
-        <strong>Risk score</strong>
+        <strong>คะแนนความน่าสงสัย (ยิ่งมากยิ่งต้องตรวจ)</strong>
         <p>${escapeHtml(project.explanation)}</p>
       </div>
     </div>
 
     <div class="drawer-section">
-      <h3>Risk factors</h3>
+      <h3>สัญญาณที่พบในรายการนี้</h3>
       <ul class="drawer-list">${factors}</ul>
     </div>
 
     <div class="drawer-section">
-      <h3>Evidence references</h3>
-      <ul class="drawer-list">${refs}</ul>
+      <h3>สิ่งที่ควรทำต่อ</h3>
+      <p class="drawer-next">${escapeHtml(primaryActionFor(project))}</p>
     </div>
 
     <div class="drawer-section">
-      <h3>Suggested next step</h3>
-      <p>${escapeHtml(primaryActionFor(project))}</p>
+      <h3>อ้างอิงจากไฟล์</h3>
+      <ul class="drawer-list">${refs}</ul>
     </div>
   `;
 
@@ -919,7 +958,7 @@ function closeProjectDrawer() {
 function addChatMessage(role, text, refs = []) {
   const windowEl = document.querySelector("#chatWindow");
   const refsHtml = refs.length
-    ? `<div class="chat-refs">${refs.map((ref) => `<span class="ref-pill">${escapeHtml(ref)}</span>`).join("")}</div>`
+    ? `<div class="chat-refs">${refs.map((ref) => `<span class="tag ref">${escapeHtml(ref)}</span>`).join("")}</div>`
     : "";
   windowEl.insertAdjacentHTML(
     "beforeend",
@@ -985,9 +1024,9 @@ function analyzeFeedback(text, concern) {
   const lowWords = ["ครบ", "ชัดเจน", "ไม่มีข้อสังเกต", "ปกติ"];
   const highHits = highWords.filter((word) => text.includes(word)).length;
   const lowHits = lowWords.filter((word) => text.includes(word)).length;
-  if (concern === "high" || highHits >= 2) return "Concern สูง";
-  if (concern === "low" && lowHits > highHits) return "Concern ต่ำ";
-  return "Concern ปานกลาง";
+  if (concern === "high" || highHits >= 2) return "กังวลมาก";
+  if (concern === "low" && lowHits > highHits) return "กังวลน้อย";
+  return "กังวลปานกลาง";
 }
 
 function renderAll() {
@@ -1086,6 +1125,13 @@ function init() {
     }
   });
 
+  document.querySelector("#heroAlertBtn").addEventListener("click", () => {
+    const id = document.querySelector("#heroAlert").dataset.projectId;
+    if (id) {
+      openProjectDrawer(id);
+    }
+  });
+
   document.querySelector("#drawerClose").addEventListener("click", closeProjectDrawer);
   document.querySelector("#drawerBackdrop").addEventListener("click", closeProjectDrawer);
   document.addEventListener("keydown", (event) => {
@@ -1097,8 +1143,8 @@ function init() {
   renderAll();
   addChatMessage(
     "bot",
-    "พร้อมสรุปความเสี่ยงจาก JSON 6 ไฟล์ พร้อม reference ตาม scope Mission 3",
-    ["Mission 3 PDF > Required Features", "ท่าช้าง67/68, ปิงโค้ง66-68, โยนก68 JSON"]
+    "สวัสดีครับ ลองถามได้เลย เช่น โครงการไหนต้องรีบตรวจ เอกสารอะไรยังขาด หรือ ตำบลไหนงบเยอะสุด — ทุกคำตอบจะบอกด้วยว่าอ้างอิงจากไฟล์ไหน",
+    ["ข้อมูล: ท่าช้าง 67/68, ปิงโค้ง 66-68, โยนก 68"]
   );
 }
 

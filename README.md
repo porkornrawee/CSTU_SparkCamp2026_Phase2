@@ -1,15 +1,35 @@
-# CSTU SparkCamp 2026 Phase 2
+# Mission 3 Budget Risk Dashboard
 
-Mission 3 prototype: Local Budget Fraud Risk & Document Intelligence Assistant.
+Static prototype สำหรับโจทย์ `Mission 3: Local Budget Fraud Risk & Document Intelligence Assistant`
 
-## Dashboard
+## เปิดใช้งาน
 
-This repository hosts a static dashboard for analyzing local budget risk signals from sample financial JSON data.
+เปิดไฟล์นี้ใน browser ได้ตรง ๆ:
 
-Open locally:
+`Mission3_Budget_Dashboard/index.html`
 
-```text
-index.html
-```
+ไม่ต้องติดตั้ง package และไม่ต้องรัน server เพราะข้อมูลตัวอย่างถูก normalize จาก JSON แล้วฝังใน `app.js`
 
-GitHub Pages can host this site from the `master` branch root.
+## แหล่งข้อมูลที่ใช้
+
+- `Mission 3_ Local Budget Fraud Risk & Document Intelligence Assistant.pdf`
+- `ท่าช้าง67.json`
+- `ท่าช้าง68.json`
+- `ปิงโค้ง66.json`
+- `ปิงโค้ง67.json`
+- `ปิงโค้ง68.json`
+- `โยนก68.json`
+
+## หมายเหตุ
+
+ไฟล์ JSON เป็นงบการเงิน/รายงานงบประมาณ ไม่ใช่ฐานข้อมูลโครงการครบทุกพื้นที่ ดังนั้น project risk records บางรายการเป็น records ที่ derive จากหมวดงบ ภาระผูกพัน และ quality flags เพื่อให้ prototype แสดง workflow ครบตาม Mission 3 โดยไม่สรุปว่าเกิดการทุจริตจริง
+
+## UI ที่มีในเวอร์ชันนี้
+
+ออกแบบให้คนทั่วไปอ่านเข้าใจได้ ใช้ภาษาไทยล้วนและระบบสีไฟจราจร (แดง = ต้องรีบตรวจ / เหลือง = ขอดูเอกสารเพิ่ม / เขียว = ดูปกติ)
+
+- เมนูด้านข้าง: ภาพรวม, เรื่องที่ต้องตรวจ, ถาม-ตอบเอกสาร, ความเห็นผู้ตรวจ และ หลักการใช้งาน
+- แถบสรุปด้านบนบอกเป็นประโยคเดียวว่าตอนนี้มีกี่เรื่องที่ต้องรีบตรวจ พร้อมการ์ดนับแยกสามสี
+- การ์ด "เรื่องด่วนที่สุด" บอกว่า *ทำไมน่าสงสัย* และ *ต้องทำอะไรต่อ* เป็นคำพูดธรรมดา
+- ตารางรายการมีคอลัมน์ "ต้องทำอะไรต่อ" และเปิดดูรายละเอียดรายโครงการได้
+- มุมมองผู้ใช้จำลอง: ผู้ดูแลระบบ, ผู้ตรวจสอบ, เจ้าหน้าที่ตำบล และ ผู้ชมทั่วไป
